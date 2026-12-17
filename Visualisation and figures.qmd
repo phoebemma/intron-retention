@@ -553,7 +553,7 @@ Figure_1 +
 
 ```
 
-## Figure 2 
+## Figure 2
 
 Visualising the association between aging and intron splicing efficiency in the primary analysis, and the trajectories of topmost differentially spliced introns in the secondary analysis
 
@@ -664,17 +664,17 @@ volcano_aging_baseline <- ggplot(aging_baseline,
     y        = expression(-log[10](FDR)),
     colour   = NULL
   ) +
-  theme_minimal(base_size = 12) +
+  theme_minimal(base_size = 14) +
   theme(
     plot.title = element_text(hjust = 0.5, face = "bold"),
-    plot.subtitle = element_text(hjust = 0.5, size = 10),
-    strip.text = element_text(face= "bold", size = 12),
+    plot.subtitle = element_text(hjust = 0.5, size = 14),
+    strip.text = element_text(face= "bold", size = 14),
     legend.title = element_blank(),
-    legend.text = element_text(size = 12, face = "bold"), 
+    legend.text = element_text(size = 14, face = "bold"), 
     # legend.position = "none",
-    axis.text.y = element_text(size = 12, face= "bold"),
-    axis.text.x = element_text(size = 12, face= "bold"),
-    axis.title = element_text(size = 12, face= "bold")
+    axis.text.y = element_text(size = 14, face= "bold"),
+    axis.text.x = element_text(size = 14, face= "bold"),
+    axis.title = element_text(size = 14, face= "bold")
   )
 
 
@@ -720,7 +720,7 @@ traj_aged <- aged_intersect %>%
     y        = "Splicing efficiency",
     colour   = NULL, fill = NULL
   ) +
-  theme_minimal(base_size = 16) +
+  theme_minimal(base_size = 14) +
   theme(
     plot.title      = element_text(hjust = 0.5, face = "bold"),
     plot.subtitle   = element_text(hjust = 0.5),
@@ -729,61 +729,158 @@ traj_aged <- aged_intersect %>%
     
   )
 
-
-plot_global_trajectory <- zi_predictions %>%
-  mutate(
-    SE       = 1 - estimate,
-    CI_low   = 1 - conf.high,
-    CI_high  = 1 - conf.low,
-    real_age = scaled_age * (age_max - age_min) + age_min
-  ) %>%
-  group_by(real_age, time) %>%
-  summarise(
-    mean_SE = mean(SE),
-    CI_low  = mean(CI_low),
-    CI_high = mean(CI_high),
-    .groups = "drop"
-  ) %>%
-  ggplot(aes(x = real_age, y = mean_SE, colour = time, fill = time)) +
-  geom_ribbon(aes(ymin = CI_low, ymax = CI_high),
-              alpha = 0.15, colour = NA) +
-  geom_line(linewidth = 0.9) +
-  geom_smooth(method = "lm", se = FALSE,
-              linetype = "dashed", linewidth = 0.6) +
-  scale_colour_manual(values = c("PreExc" = colors[5],
-                                 "PostExc" = colors[1])) +
-  scale_fill_manual(values   = c("PreExc" = colors[5],
-                                 "PostExc" = colors[1])) +
-  labs(
-    title    = "Global splicing efficiency trajectory across age",
-    subtitle = "Solid = spline fit, dashed = linear reference",
-    x        = "Age (years)",
-    y        = "Mean splicing efficiency",
-    colour   = NULL, fill = NULL
-  ) +
-  theme_minimal(base_size = 14) +
-  theme(
-    plot.title = element_text(hjust = 0.5, face = "bold"),
-     plot.subtitle = element_text(hjust = 0.5, size = 13),
-    strip.text = element_text(face= "bold"),
-    legend.title = element_blank(),
-    legend.text = element_text(size = 12), 
-    # legend.position = ,
-    axis.text.y = element_text(size = 12, face= "bold"),
-    axis.text.x = element_text(size = 12, face= "bold"),
-    axis.title = element_text(size = 12, face= "bold"),
-    panel.grid = element_blank(), 
-  )
 volcano_aging_baseline + traj_aged +  plot_annotation(tag_levels = 'A')
 
 
-# ggsave("Figures/Figure_2.png",  width = 26, height = 15, dpi = 600)
+# ggsave("Figures/Figure_2.png",  width = 26, height = 15)
 ```
 
-The distribution of splicing efficiency values across all introns
+Visualisation of effect of exercise
 
 ```{r}
 #| echo: false
+## EXPLORING THE EFFECT OF EXERCISE TRAINING
+
+# explore effects of exercise among the old and young
+Training_old <- relief_contrasts %>%
+  filter(hypothesis == "Exercise effect among older participants"| hypothesis == "Exercise effect among young participants") %>%
+  filter(component != "Overall retention")
+
+
+
+old_dat <- Training_old %>%
+  filter(hypothesis == "Exercise effect among older participants")
+
+top_9_labels_old <- old_dat %>%
+  filter(sig) %>%
+  mutate(rank_score = abs(estimate) * -log10(adj.p)) %>%
+  group_by(component) %>%
+  slice_max(rank_score, n = 9, with_ties = FALSE) %>%
+  ungroup()
+
+facet_sum_old <- old_dat %>%
+  group_by(component) %>%
+  summarise(
+    n_total  = n(),
+    n_sig    = sum(sig),
+    perc_sig = round(100 * n_sig / n_total, 1),
+    x = Inf, y = Inf,
+    label = paste0("ds: ", n_sig, "/", n_total, " (", perc_sig, "%)"),
+    .groups = "drop"
+  )
+
+old_volc <- ggplot(old_dat,
+       aes(estimate, neg_log10_fdr, colour = effect)) +
+  geom_point(alpha = 0.6, size = 2.5) +
+  geom_text_repel(
+    data         = top_9_labels_old,
+    aes(label    = gene_intron),
+    size         = 3,
+    max.overlaps = Inf
+  ) +
+  geom_text(
+    data        = facet_sum_old,
+    aes(x = x, y = y, label = label),
+    inherit.aes = FALSE,
+    hjust       = 1.9,
+    vjust       = 4.9,
+    size        = 4,
+    fontface    = "bold"
+  ) +
+  coord_cartesian(ylim = c(0, 8)) +
+  geom_hline(yintercept = -log10(0.05),
+             linetype = "dashed", colour = "grey50") +
+  geom_vline(xintercept = 0,
+             linetype = "dashed", colour = "grey50") +
+  scale_colour_manual(values = effect_colors) +
+  facet_wrap(~ component, scales = "free_y") +   # remove if only one component remains
+  labs(
+    title  = "Effect of RT among old participants",
+    x      = "Effect size (SE scale)",
+    y      = expression(-log[10](FDR)),
+    colour = NULL
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title    = element_text(hjust = 0.5, face = "bold"),
+    plot.subtitle = element_text(hjust = 0.5, size = 12),
+    strip.text    = element_text(face = "bold", size = 12),
+    legend.title  = element_blank(),
+    legend.text   = element_text(size = 12, face = "bold"),
+    axis.text.y   = element_text(size = 12, face = "bold"),
+    axis.text.x   = element_text(size = 12, face = "bold"),
+    axis.title    = element_text(size = 12, face = "bold")
+  )
+
+
+
+
+
+young_dat <- Training_old %>%
+  filter(hypothesis == "Exercise effect among young participants")
+
+top_9_labels_young <- young_dat %>%
+  filter(sig) %>%
+  mutate(rank_score = abs(estimate) * -log10(adj.p)) %>%
+  group_by(component) %>%
+  slice_max(rank_score, n = 9, with_ties = FALSE) %>%
+  ungroup()
+
+facet_sum_young <- young_dat %>%
+  group_by(component) %>%
+  summarise(
+    n_total  = n(),
+    n_sig    = sum(sig),
+    perc_sig = round(100 * n_sig / n_total, 1),
+    x = Inf, y = Inf,
+    label = paste0("ds: ", n_sig, "/", n_total, " (", perc_sig, "%)"),
+    .groups = "drop"
+  )
+
+volc_young <- ggplot(young_dat,
+       aes(estimate, neg_log10_fdr, colour = effect)) +
+  geom_point(alpha = 0.6, size = 2.5) +
+  geom_text_repel(
+    data         = top_9_labels_young,
+    aes(label    = gene_intron),
+    size         = 3,
+    max.overlaps = Inf
+  ) +
+  geom_text(
+    data        = facet_sum_young,
+    aes(x = x, y = y, label = label),
+    inherit.aes = FALSE,
+    hjust       = 1.9,
+    vjust       = 4.9,
+    size        = 4,
+    fontface    = "bold"
+  ) +
+  coord_cartesian(ylim = c(0, 8)) +
+  geom_hline(yintercept = -log10(0.05),
+             linetype = "dashed", colour = "grey50") +
+  geom_vline(xintercept = 0,
+             linetype = "dashed", colour = "grey50") +
+  scale_colour_manual(values = effect_colors) +
+  facet_wrap(~ component, scales = "free_y") +   # remove if only one component remains
+  labs(
+    title  = "Effect of RT among young participants",
+    x      = "Effect size (SE scale)",
+    y      = expression(-log[10](FDR)),
+    colour = NULL
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title    = element_text(hjust = 0.5, face = "bold"),
+    plot.subtitle = element_text(hjust = 0.5, size = 12),
+    strip.text    = element_text(face = "bold", size = 12),
+    legend.title  = element_blank(),
+    legend.text   = element_text(size = 12, face = "bold"),
+    axis.text.y   = element_text(size = 12, face = "bold"),
+    axis.text.x   = element_text(size = 12, face = "bold"),
+    axis.title    = element_text(size = 12, face = "bold")
+  )
+
+
 
 
 ```

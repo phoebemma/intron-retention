@@ -400,6 +400,7 @@ table(duplicated_rows$gene_label)
 length(unique(duplicated_rows$gene_label))
 
 
+# query introns that are ds in both old and young and check the direction of effect
 common_gene_introns <- intersect(sig_train_old$gene_intron, sig_train_young$gene_intron)
 # Full rows from the "old" data frame, restricted to overlapping gene_introns
 overlap_old <- sig_train_old %>%
@@ -420,73 +421,230 @@ overlap_comparison <- sig_train_old %>%
   )
 table(overlap_comparison$same_direction)
 
-top_9_labels_train <- Training_old %>%
+# top_9_labels_train <- Training_old %>%
+#   filter(sig) %>%
+#   group_by(hypothesis, component) %>%
+#   mutate(rank_score = abs(estimate) * -log10(adj.p)) %>% 
+#   arrange(desc(rank_score), adj.p, desc(abs(estimate))) %>%
+#   slice_max(rank_score, n = 9, with_ties = FALSE) %>%
+#   ungroup()
+# 
+# 
+# # Count summary per facet
+# facet_sum <- Training_old   %>%
+#   group_by( hypothesis, component) %>%
+#   summarise(
+#     n_total  = n(),
+#     n_sig    = sum(sig),
+#     perc_sig = round(100 * n_sig / n_total, 1),
+#     x        = Inf,
+#     y        = Inf,
+#     label    = paste0("ds: ", n_sig, "/", n_total,
+#                       " (", perc_sig, "%)"),
+#     .groups  = "drop"
+#   )
+# 
+# ggplot(Training_old ,
+#        aes(estimate, neg_log10_fdr, colour = effect)) +
+#   geom_point(alpha = 0.6, size = 2.5) +
+#   geom_text_repel(
+#     data        = top_9_labels_train,
+#     aes(label   = gene_intron),
+#     size        = 3,
+#     max.overlaps = Inf
+#   ) +
+#   geom_text(
+#     data         = facet_sum,
+#     aes(x = x, y = y, label = label),
+#     inherit.aes  = FALSE,
+#     hjust        = 1.9,
+#     vjust        = 4.9,
+#     size         = 4,
+#     fontface     = "bold"
+#   ) +
+#   coord_cartesian(ylim = c(0, 16))+
+#   geom_hline(yintercept = -log10(0.05),
+#              linetype = "dashed", colour = "grey50") +
+#   geom_vline(xintercept = 0,
+#              linetype = "dashed", colour = "grey50") +
+#   scale_colour_manual(values = effect_colors) +
+#  # facet_wrap(~ hypothesis, scales = "free") +
+#   labs(
+#     title    = "Effect of RT among old participants",
+#     #  subtitle = "Top 9 differentially spliced introns annotated",
+#     x        = "Effect size (SE scale)",
+#     y        = expression(-log[10](FDR)),
+#     colour   = NULL
+#   ) +
+#   theme_minimal(base_size = 12) +
+#   theme(
+#     plot.title = element_text(hjust = 0.5, face = "bold"),
+#     plot.subtitle = element_text(hjust = 0.5, size = 12),
+#     strip.text = element_text(face= "bold", size = 12),
+#     legend.title = element_blank(),
+#     legend.text = element_text(size = 12, face = "bold"), 
+#     # legend.position = "none",
+#     axis.text.y = element_text(size = 12, face= "bold"),
+#     axis.text.x = element_text(size = 12, face= "bold"),
+#     axis.title = element_text(size = 12, face= "bold")
+#   )
+
+
+
+old_dat <- Training_old %>%
+  filter(hypothesis == "Exercise effect among older participants")
+
+top_9_labels_old <- old_dat %>%
   filter(sig) %>%
-  group_by(hypothesis) %>%
-  mutate(rank_score = abs(estimate) * -log10(adj.p)) %>% 
-  arrange(desc(rank_score), adj.p, desc(abs(estimate))) %>%
+  mutate(rank_score = abs(estimate) * -log10(adj.p)) %>%
+  group_by(component) %>%
   slice_max(rank_score, n = 9, with_ties = FALSE) %>%
   ungroup()
 
-
-# Count summary per facet
-facet_sum <- Training_old   %>%
-  group_by( hypothesis) %>%
+facet_sum_old <- old_dat %>%
+  group_by(component) %>%
   summarise(
     n_total  = n(),
     n_sig    = sum(sig),
     perc_sig = round(100 * n_sig / n_total, 1),
-    x        = Inf,
-    y        = Inf,
-    label    = paste0("ds: ", n_sig, "/", n_total,
-                      " (", perc_sig, "%)"),
-    .groups  = "drop"
+    x = Inf, y = Inf,
+    label = paste0("ds: ", n_sig, "/", n_total, " (", perc_sig, "%)"),
+    .groups = "drop"
   )
 
-ggplot(Training_old ,
+old_volc <- ggplot(old_dat,
        aes(estimate, neg_log10_fdr, colour = effect)) +
   geom_point(alpha = 0.6, size = 2.5) +
   geom_text_repel(
-    data        = top_9_labels_train,
-    aes(label   = gene_intron),
-    size        = 5,
+    data         = top_9_labels_old,
+    aes(label    = gene_intron),
+    size         = 3,
     max.overlaps = Inf
   ) +
   geom_text(
-    data         = facet_sum,
+    data        = facet_sum_old,
     aes(x = x, y = y, label = label),
-    inherit.aes  = FALSE,
-    hjust        = 2.9,
-    vjust        = 2.9,
-    size         = 4,
-    fontface     = "bold"
+    inherit.aes = FALSE,
+    hjust       = 1.9,
+    vjust       = 4.9,
+    size        = 4,
+    fontface    = "bold"
   ) +
-  coord_cartesian(ylim = c(0, 10))+
+  coord_cartesian(ylim = c(0, 8)) +
   geom_hline(yintercept = -log10(0.05),
              linetype = "dashed", colour = "grey50") +
   geom_vline(xintercept = 0,
              linetype = "dashed", colour = "grey50") +
   scale_colour_manual(values = effect_colors) +
-  facet_wrap(~ hypothesis, scales = "free") +
+  facet_wrap(~ component, scales = "free_y") +   # remove if only one component remains
   labs(
-    title    = "Effect of exercise in aged participants",
-    #  subtitle = "Top 9 differentially spliced introns annotated",
-    x        = "Effect size (SE scale)",
-    y        = expression(-log[10](FDR)),
-    colour   = NULL
+    title  = "Effect of RT among old participants",
+    x      = "Effect size (SE scale)",
+    y      = expression(-log[10](FDR)),
+    colour = NULL
   ) +
-  theme_minimal(base_size = 14) +
+  theme_minimal(base_size = 12) +
   theme(
-    plot.title = element_text(hjust = 0.5, face = "bold"),
-    plot.subtitle = element_text(hjust = 0.5, size = 13),
-    strip.text = element_text(face= "bold", size = 13),
-    legend.title = element_blank(),
-    legend.text = element_text(size = 13, face = "bold"), 
-    # legend.position = "none",
-    axis.text.y = element_text(size = 13, face= "bold"),
-    axis.text.x = element_text(size = 13, face= "bold"),
-    axis.title = element_text(size = 13, face= "bold")
+    plot.title    = element_text(hjust = 0.5, face = "bold"),
+    plot.subtitle = element_text(hjust = 0.5, size = 12),
+    strip.text    = element_text(face = "bold", size = 12),
+    legend.title  = element_blank(),
+    legend.text   = element_text(size = 12, face = "bold"),
+    axis.text.y   = element_text(size = 12, face = "bold"),
+    axis.text.x   = element_text(size = 12, face = "bold"),
+    axis.title    = element_text(size = 12, face = "bold")
   )
+
+
+
+
+
+young_dat <- Training_old %>%
+  filter(hypothesis == "Exercise effect among young participants")
+
+top_9_labels_young <- young_dat %>%
+  filter(sig) %>%
+  mutate(rank_score = abs(estimate) * -log10(adj.p)) %>%
+  group_by(component) %>%
+  slice_max(rank_score, n = 9, with_ties = FALSE) %>%
+  ungroup()
+
+facet_sum_young <- young_dat %>%
+  group_by(component) %>%
+  summarise(
+    n_total  = n(),
+    n_sig    = sum(sig),
+    perc_sig = round(100 * n_sig / n_total, 1),
+    x = Inf, y = Inf,
+    label = paste0("ds: ", n_sig, "/", n_total, " (", perc_sig, "%)"),
+    .groups = "drop"
+  )
+
+volc_young <- ggplot(young_dat,
+       aes(estimate, neg_log10_fdr, colour = effect)) +
+  geom_point(alpha = 0.6, size = 2.5) +
+  geom_text_repel(
+    data         = top_9_labels_young,
+    aes(label    = gene_intron),
+    size         = 3,
+    max.overlaps = Inf
+  ) +
+  geom_text(
+    data        = facet_sum_young,
+    aes(x = x, y = y, label = label),
+    inherit.aes = FALSE,
+    hjust       = 1.9,
+    vjust       = 4.9,
+    size        = 4,
+    fontface    = "bold"
+  ) +
+  coord_cartesian(ylim = c(0, 8)) +
+  geom_hline(yintercept = -log10(0.05),
+             linetype = "dashed", colour = "grey50") +
+  geom_vline(xintercept = 0,
+             linetype = "dashed", colour = "grey50") +
+  scale_colour_manual(values = effect_colors) +
+  facet_wrap(~ component, scales = "free_y") +  
+  labs(
+    title  = "Effect of RT among young participants",
+    x      = "Effect size (SE scale)",
+    y      = expression(-log[10](FDR)),
+    colour = NULL
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    plot.title    = element_text(hjust = 0.5, face = "bold"),
+    plot.subtitle = element_text(hjust = 0.5, size = 12),
+    strip.text    = element_text(face = "bold", size = 12),
+    # legend.title  = element_blank(),
+    # legend.text   = element_text(size = 12, face = "bold"),
+    legend.position = "none",
+    axis.text.y   = element_text(size = 12, face = "bold"),
+    axis.text.x   = element_text(size = 12, face = "bold"),
+    axis.title    = element_text(size = 12, face = "bold")
+  )
+
+
+
+volc_young + old_volc + plot_annotation("A")
+
+ ggsave("Figures/Figure_3.png",  width = 26, height = 15, dpi = 600)
+# Interaction effect of aging and exercise
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

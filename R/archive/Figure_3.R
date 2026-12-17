@@ -342,17 +342,19 @@ sig_baseline %>%
 
 
 
-
 # check interaction effect between aging and RT
 
 interaction_effect <- relief_contrasts %>%
-  filter(hypothesis == "Interaction effect of training and aging") #%>%
-#filter(sig)
+  filter(hypothesis == "Interaction effect of training and aging")  %>%
+ filter(component != "Overall retention")
 
 # Top labels per facet
 top_interaction_introns <- interaction_effect %>%
   filter(sig) %>%
-  slice_max(abs(estimate), n = 9, with_ties = FALSE)
+  mutate(rank_score = abs(estimate) * -log10(adj.p)) %>%
+  group_by(component) %>%
+  slice_max(rank_score, n = 9, with_ties = FALSE) %>%
+  ungroup()
 
 
 
@@ -361,6 +363,7 @@ top_interaction_introns <- interaction_effect %>%
 
 # Count summary per facet
 facet_summary_interaction <- interaction_effect %>%
+  group_by(component) %>%
   summarise(
     n_total  = n(),
     n_sig    = sum(sig),
@@ -389,6 +392,7 @@ interaction_volcano <- ggplot(interaction_effect,
     size         = 5,
     fontface     = "bold"
   ) +
+  facet_wrap(~ component, scales = "free_y") + 
   coord_cartesian(ylim = c(0, 8))+
   geom_hline(yintercept = -log10(0.05),
              linetype = "dashed", colour = "grey50") +
@@ -415,7 +419,7 @@ interaction_volcano <- ggplot(interaction_effect,
     panel.grid = element_blank(), 
   )
 
-
+ggsave("Figures/interaction.png")
 
 sig_interaction <- interaction_effect %>%
   filter(sig)

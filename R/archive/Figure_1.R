@@ -78,7 +78,7 @@ all <- ggplot(meta_unique, aes(x = age, fill = sex)) +
     fontface= "bold.italic"
   )+
   # facet_wrap(~ study, ncol = 2) +
-  theme_minimal(base_size = 16, base_family = "Arial") +
+  theme_minimal(base_size = 14, base_family = "Arial") +
   labs(
     title = "Age distribution of all participants",
     x = "Age",
@@ -88,10 +88,10 @@ all <- ggplot(meta_unique, aes(x = age, fill = sex)) +
     plot.title = element_text(hjust = 0.5, face = "bold"),
     strip.text = element_text(face= "bold"),
     legend.title = element_blank(),
-    legend.text = element_text(size = 16, face = "bold"), 
-    axis.text.y = element_text(size = 16, face= "bold"),
-    axis.text.x = element_text(size = 16, face= "bold"),
-    axis.title = element_text(size = 16, face= "bold")
+    legend.text = element_text(size = 14, face = "bold"), 
+    axis.text.y = element_text(size = 14, face= "bold"),
+    axis.text.x = element_text(size = 14, face= "bold"),
+    axis.title = element_text(size = 14, face= "bold")
   )
 
 
@@ -133,11 +133,11 @@ by_study <- ggplot(meta_unique, aes(x = age, fill = sex)) +
     plot.title = element_text(hjust = 0.5, face = "bold"),
     strip.text = element_text(face= "bold"),
      legend.title = element_blank(),
-     legend.text = element_text(size = 12, face = "bold"), 
+     legend.text = element_text(size = 14, face = "bold"), 
    # legend.position = "none",
-    axis.text.y = element_text(size = 16, face= "bold"),
-    axis.text.x = element_text(size = 16, face= "bold"),
-    axis.title = element_text(size = 16, face= "bold"),
+    axis.text.y = element_text(size = 14, face= "bold"),
+    axis.text.x = element_text(size = 14, face= "bold"),
+    axis.title = element_text(size = 14, face= "bold"),
    legend.position = "none"
   )
 
@@ -223,7 +223,7 @@ introns_distribution <-   ggplot(dist_df,
   ) +
   
   scale_x_discrete(breaks = seq(0, 1, by = 0.1)) +
-  theme_minimal(base_size = 16, base_family = "Arial") +
+  theme_minimal(base_size = 14, base_family = "Arial") +
   labs(
     x = "Splicing Efficiency (SE)",
     y = "Percentage",
@@ -233,11 +233,11 @@ introns_distribution <-   ggplot(dist_df,
     plot.title = element_text(hjust = 0.5, face = "bold"),
     strip.text = element_blank(), # removes facet titles
     legend.title = element_blank(),
-    legend.text = element_text(size = 16, face = "bold"), 
-    axis.text.y = element_text(size = 16, face= "bold"),
+    legend.text = element_text(size = 14, face = "bold"), 
+    axis.text.y = element_text(size = 14, face= "bold"),
    # axis.text.y = element_blank(),  remove y axis title
-    axis.text.x = element_text(angle = 90, size = 16, face= "bold"),
-    axis.title = element_text(size = 16, face= "bold"),
+    axis.text.x = element_text(angle = 90, size = 14, face= "bold"),
+    axis.title = element_text(size = 14, face= "bold"),
    axis.title.y = element_blank(),
     panel.spacing.y = unit(2, "lines"),
     panel.grid = element_blank(), # removes grid lines 
@@ -348,7 +348,7 @@ relief_distribution <-   ggplot(dist_df_relief,
   ) +
   
   scale_x_discrete(breaks = seq(0, 1, by = 0.1)) +
-  theme_minimal(base_size = 16, base_family = "Arial") +
+  theme_minimal(base_size = 14, base_family = "Arial") +
   labs(
     x = "Splicing Efficiency (SE)",
     y = "Percentage",
@@ -358,10 +358,10 @@ relief_distribution <-   ggplot(dist_df_relief,
     plot.title = element_text(hjust = 0.5, face = "bold"),
     strip.text = element_blank(), # removes facet titles
     legend.title = element_blank(),
-    legend.text = element_text(size = 16, face = "bold"), 
-    axis.text.y = element_text(size = 16, face= "bold"),
-    axis.text.x = element_text(angle = 90, size = 16, face= "bold"),
-    axis.title = element_text(size = 16, face= "bold"),
+    legend.text = element_text(size = 14, face = "bold"), 
+    axis.text.y = element_text(size = 14, face= "bold"),
+    axis.text.x = element_text(angle = 90, size = 14, face= "bold"),
+    axis.title = element_text(size = 14, face= "bold"),
     panel.spacing.y = unit(2, "lines"),
     panel.grid = element_blank(), # removes grid lines 
 
