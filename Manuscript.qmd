@@ -1,0 +1,485 @@
+---
+title: "Ageing is associated with locus-specific reductions in intron splicing efficiency in human skeletal muscle, with limited sensitivity to resistance training"
+author:
+  - "Chidimma Phoebe Echebiri^1,2^"
+  - "Kristian Lian^2^"
+ # - "Torkil Rognefløten^2^"
+  - "Håvard Hamarsland^2^"
+  - "Knut Sindre Mølmen^2^"
+  - "Rafi Ahmad^1,3^"
+  - "Stian Ellefsen^2^"
+  - "Daniel Hammarström^2^"
+format:
+  pdf:
+    pdf-engine: lualatex
+    documentclass: article
+    fontsize: 11pt
+    linestretch: 1.4
+    geometry:
+      - margin=2.5cm
+    number-sections: false
+    fig-pos: "H"
+    keep-tex: false
+    include-in-header:
+      text: |
+        \usepackage{float}
+        \usepackage{booktabs}
+        \usepackage{longtable}
+        \usepackage{array}
+        \usepackage{multirow}
+        \usepackage{makecell}
+        \usepackage{threeparttable}
+        \usepackage{colortbl}
+        \usepackage{xcolor}
+        \usepackage{caption}
+        \captionsetup{font=small,labelfont=bf}
+execute:
+  echo: false
+  warning: false
+  message: false
+csl: resources/ama.csl
+bibliography:
+  - resources/My_Library.bib
+---
+
+```{=latex}
+\begin{flushleft}
+{\small\itshape
+1 Department of Biotechnology, University of Inland Norway, Holsetgata 22, 2317 Hamar, Norway\\
+2 Section for Health and Exercise Physiology, Department of Public Health and Sport Sciences, University of Inland Norway, Vormstuguvegen 2, 2624 Lillehammer, Norway\\
+3 Institute for Clinical Medicine, Faculty of Health Sciences, UiT -- The Arctic University of Norway, Hansine Hansens veg 18, 9019 Tromsø, Norway\\[6pt]
+Correspondence: Chidimma Phoebe Echebiri (chidimma.echebiri@inn.no)
+}
+\end{flushleft}
+```
+
+```{r}
+#| label: setup
+#| include: false
+
+# vector figures in the PDF; high-resolution PNG for other formats (Word, HTML)
+knitr::opts_chunk$set(dev = if (knitr::is_latex_output()) "cairo_pdf" else "png", dpi = 300)
+
+suppressPackageStartupMessages({
+  library(dplyr)
+  library(tidyr)
+  library(ggplot2)
+  library(patchwork)
+  library(ggrepel)
+  library(kableExtra)
+  library(data.table)
+})
+
+# All numbers in the text are computed in this script and called inline
+source("R/New_manuscript_data.R")
+
+theme_ms <- theme_classic(base_size = 9) +
+  theme(strip.background = element_blank(),
+        strip.text = element_text(face = "bold", size = 9),
+        legend.position = "bottom",
+        legend.title = element_text(size = 8),
+        legend.text = element_text(size = 8),
+        plot.tag = element_text(face = "bold", size = 11),
+        panel.grid.major.y = element_line(colour = "grey93", linewidth = 0.3))
+
+col_effect <- c("Higher SE" = "#1b9e77", "Lower SE" = "#d95f02", "Not significant" = "grey78")
+col_time   <- c("Before training" = "#386cb0", "After training" = "#f0027f")
+col_sex    <- c(female = "#e7298a", male = "#386cb0")
+
+effect_label <- function(effect) dplyr::recode(effect, "Improved SE" = "Higher SE",
+                                               "Reduced SE" = "Lower SE", ns = "Not significant")
+
+contrast_names <- c(
+  age_effect_pre     = "Old vs young, before training",
+  age_effect_post    = "Old vs young, after training",
+  train_young        = "Training effect, young",
+  train_old          = "Training effect, old",
+  train_old_vs_young = "Training effect, old vs young"
+)
+```
+
+# Abstract {.unnumbered}
+
+**Background.** Intron retention has been proposed as a molecular feature of ageing, and resistance training (RT) may counteract age-related changes in RNA processing. Whether intron splicing efficiency (SE) in healthy human skeletal muscle differs with age, and whether it responds to RT, is not established.
+
+**Methods.** We quantified SE at the level of individual introns from *vastus lateralis* RNA sequencing data of `r n_part_total` participants (`r fmt_n(n_samples_total)` samples, aged `r age_min_total` to `r age_max_total` years) in `r n_studies` RT trials. SE was modelled from split and non-split junction read counts with beta-binomial mixed-effects regression. The primary analysis compared young (`r relief_young_min`-`r relief_young_max` years) and older (`r relief_old_min`-`r relief_old_max` years) participants in the ReLiEf trial before and after `r relief_weeks` weeks of RT. The pooled data from the remaining `r n_studies - 1` trials were used as an independent replication cohort, with age as a continuous variable.
+
+**Results.** Splicing was near-complete for most introns, and the proportion that appeared perfectly spliced went from `r pct_se1_low_depth`% at low read depth to `r pct_se1_high_depth`% at high depth. Of `r fmt_n(relief_n_used)` introns, `r n_age_pre` (`r pct_age_pre`%) differed between older and young participants before training, `r n_age_pre_red` of which had lower SE in older muscle. These introns were enriched in genes encoding contractile proteins (*`r go_age$Description[1]`*), and the associations were robust to adjustment for host-gene expression. After training, `r n_age_post` introns differed with age, and the age difference was smaller for `r n_post_smaller` of the `r n_age_pre` baseline-associated introns. RT changed SE of `r n_tr_old` introns in older and `r n_tr_young` in young participants, including `r n_tr_young_nmrk2` introns of *NMRK2* in young participants, but the *NMRK2* effects were not independent of training-induced changes in *NMRK2* expression. In the replication cohort, `r rep_n_same_sign` of `r rep_n_relief_sig` testable age-associated introns changed in the same direction with age (P `r rep_sign_p`), but none reached significance after correction for multiple testing.
+
+**Conclusions.** Ageing is associated with modest, locus-specific reductions in SE in human skeletal muscle, concentrated in genes of the contractile apparatus, rather than a global decline in splicing fidelity. Effects of RT on SE are few and largely coupled to changes in gene expression. The limited replication across heterogeneous cohorts identifies the age-associated introns as candidates for targeted validation rather than established markers of muscle ageing.
+
+**Keywords:** intron retention, splicing efficiency, skeletal muscle, ageing, resistance exercise training
+
+# Introduction
+
+A central characteristic of skeletal muscle is plasticity, the ability to remodel its biochemical, metabolic and physiological properties in response to stimuli. Plasticity underlies the adaptations to exercise training [@wackerhage2019; @furrer2023; @furrer2024] as well as the changes that accompany ageing [@lee2024; @distefano2018; @huang2025; @nguyen2026]. Like other physiological changes, muscle plasticity is mediated by transcriptional and post-transcriptional mechanisms, including alternative splicing, which diversifies the transcriptome and thereby the proteome [@braunschweig_widespread_2014].
+
+Ageing is accompanied by a gradual loss of muscle mass, strength and bone density [@gustafsson2024; @pignolo2021] and by a progressive decline in biological function that contributes to morbidity and mortality [@lopez-otin2013; @keshavarz2023; @gyenis_genome-wide_2023; @schaum_ageing_2020]. At the molecular level, ageing activates stress-response pathways in many tissues [@stegeman_transcriptional_2017; @welle2003] and alters the expression of splicing factors, leading to dysregulated alternative splicing [@angarola2021; @garcia-ruiz_splicing_2025; @nishida_tissue-_2015; @mariotti_deterioration_2022; @pabis_concerted_2024; @latorre_splicing_2017; @holly2013]. Some of these changes may be adaptive responses that counteract age-related damage [@ferrucci_energysplicing_2022; @ubaida-mohien_discovery_2019]. Progressive resistance training (RT), in contrast, induces hypertrophy and improves muscle strength, bone mineral density and glucose homeostasis, and attenuates several hallmarks of ageing [@garatachea2015; @liu_progressive_2009]. RT is therefore a potent strategy against age-related functional decline [@peterson_influence_2011; @kryger_resistance_2007; @lu2021].
+
+Among the modes of alternative splicing, intron retention (IR) has been most consistently linked to ageing [@kodama2025; @mariotti_deterioration_2022; @bhadra2020] and has been described as a signature of the ageing transcriptome [@bhadra2020; @adusumalli_increased_2019; @baralle_age-related_2023]. IR occurs when an intron, or part of one, remains in a processed transcript. Retained introns typically lead to nuclear retention or degradation of the transcript through nonsense-mediated decay, or to alternative protein isoforms [@baralle_age-related_2023; @zheng2020; @mauger2016; @wong2022; @monteuuis_changing_2019; @jacob_intron_2017]. IR is tissue-specific, disproportionately affects protein-coding genes [@alharbi2020; @porras-tobias2025; @yao2020], and regulates gene expression [@wong_orchestrated_2013; @edwards2016; @braunschweig_widespread_2014]. It can be quantified as splicing efficiency (SE), the proportion of transcripts from which an intron has been removed [@girardini2023]. Altered SE of specific introns may therefore mark vulnerabilities of ageing tissue [@giannopoulou2019].
+
+Whether SE in skeletal muscle can be modified by a physiological intervention is less clear. RT has been reported to suppress age-related declines in SE in human muscle [@kodama2025], but in a small sample with a narrow age range. Most IR research in humans concerns disease, such as cancer and neurodegeneration, and healthy ageing muscle has received little attention. Two methodological issues also complicate the analysis of SE. First, SE is a ratio of read counts, so its precision depends on sequencing depth. Introns with few reads are more likely to appear perfectly spliced by chance, and models of the ratio alone ignore this. Second, inference based on pooled cohorts is vulnerable to confounding between age and study, because trials usually recruit narrow age ranges.
+
+Here, we characterised intron SE in *vastus lateralis* muscle from `r n_studies` RT trials. We modelled read counts directly with beta-binomial mixed-effects regression, estimated age and RT effects in a trial that included young and older participants under one protocol, and tested whether the age-associated introns replicated in an independent pooled cohort.
+
+# Methods
+
+## Study cohorts
+
+Data were obtained from `r n_studies` RT trials conducted by the TrainOME research group [@trainome] (@tbl-studies). Trials were included if they collected *vastus lateralis* biopsies before and after a supervised RT intervention with at least two sessions per week, and if paired-end Illumina RNA sequencing data were available. Detailed protocols of two of the studies have been published [@molmen_vitamin_2021; @molmen_chronic_2021; @khan2020]. All the trials used contralateral designs in which each leg was assigned to a different training condition, and the participants therefore contributed one sample per leg at each time point.
+
+The ReLiEf trial was used for the primary analysis because it is the only trial that recruited both young and older adults under a common protocol and sequencing batch. It included `r relief_n_part` participants (`r relief_n_female` females, `r relief_n_male` males): `r relief_n_young` young participants aged `r relief_young_min`-`r relief_young_max` years and `r relief_n_old` older participants aged `r relief_old_min`-`r relief_old_max` years, who contributed `r relief_n_pre` samples before and `r relief_n_post` samples after training. Of these participants, `r relief_n_paired` had samples at both time points, and `r relief_n_baseline_only` had baseline samples only, which contributed to the baseline age comparison.
+
+The remaining `r n_studies - 1` trials (`r pool_n_part` participants, `r pool_n_samples` samples, aged `r pool_age_min`-`r pool_age_max` years) formed an independent replication cohort.
+
+```{r}
+#| label: tbl-studies
+#| tbl-cap: "Trials included in the analyses. Participant and sample counts refer to the data analysed. F, females; M, males; RT, resistance training."
+
+study_table %>%
+  kbl(booktabs = TRUE, linesep = "", align = "lllcccl") %>%
+  kable_styling(latex_options = c("hold_position", "scale_down"), font_size = 9) %>%
+  column_spec(8, width = "4.5cm")
+```
+
+## RNA sequencing and quantification of splicing efficiency
+
+Paired-end reads were aligned to the human reference genome (GRCh38, GENCODE v47 primary annotation) with STAR (2.7.9a) in two-pass mode [@dobin_star_2013], which improves detection and quantification of splice junctions [@veeneman_two-pass_2016]. Alignment summaries were aggregated per study with MultiQC [@ewels_multiqc_2016], and samples with a low proportion of reads mapped to annotated splice junctions were excluded. Gene expression was quantified with RSEM (1.3.3) [@li_rsem_2011].
+
+Intron SE was quantified with SPLICE-q [@demelocosta2021]. For each intron, SPLICE-q counts reads that span the exon-intron boundary at the 5' and 3' splice sites without being split (evidence of retention) and reads that are split across each junction (evidence of splicing). SE is the number of split reads divided by the total number of junction reads, summed over both splice sites, and ranges from 0 (complete retention) to 1 (complete removal). Introns were scored if they were at least 30 nucleotides long, did not overlap exons, and were covered by reads with a mapping quality of at least 10 and a minimum splice-junction coverage. We retained the split and non-split read counts for modelling rather than the SE ratio, and SE values were not rounded. Because a split read spans the entire intron, SPLICE-q counts it at both splice sites; the 5' and 3' split counts were identical for `r pct_split_equal`% of measurements. For modelling, each split read was therefore counted once (the larger of the 5' and 3' split counts), whereas non-split reads, which are distinct reads at the two splice sites, were summed. Every measurement in the analysed data was supported by at least `r min_reads_observed` junction reads counted in this way.
+
+## Statistical analysis
+
+Analyses were performed in R (`r v_R`) [@r_core_team_2026]. For each analysis, introns were included if they were quantified in all samples of the respective cohort, which gave `r fmt_n(relief_n_candidate)` introns in ReLiEf and `r fmt_n(pool_n_candidate)` introns in the replication cohort.
+
+**Model.** For each intron, the number of non-split reads (retention) out of the total junction reads was modelled with a beta-binomial generalised linear mixed model with a logit link, fitted with glmmTMB (`r v_glmmTMB`) [@brooks]. The beta-binomial distribution weights each sample by its read depth and allows for overdispersion relative to the binomial. Models were fitted to each intron separately and in parallel with the R package seqwrap (`r packageVersion("seqwrap")`) [@echebiri], which also extracted the contrasts and recorded convergence diagnostics, errors and warnings for each intron. Effects are reported as log odds ratios (log OR) for splicing, so positive values indicate higher SE. A model fit was used only if the optimiser converged, the Hessian matrix was positive definite and all standard errors were finite. Introns failing these checks were excluded and recorded.
+
+**Primary analysis (ReLiEf).** The model was
+
+$$\text{logit}(\pi_{ij}) = \beta_0 + \beta_1\,\text{age group}_j + \beta_2\,\text{time}_{ij} + \beta_3\,(\text{age group} \times \text{time})_{ij} + \beta_4\,\text{sex}_j + u_j,$$
+
+where $\pi_{ij}$ is the expected retention proportion of sample $i$ from participant $j$ and $u_j$ is a participant random intercept that accounts for repeated samples (both legs and both time points). Five contrasts were estimated as linear combinations of the fixed effects and tested with Wald tests: the age-group difference before training ($\beta_1$) and after training ($\beta_1 + \beta_3$), the training effect in young ($\beta_2$) and older participants ($\beta_2 + \beta_3$), and the difference in training effect between age groups ($\beta_3$). P-values were adjusted with the Benjamini-Hochberg procedure within each contrast [@benjamini1995], and introns with a false discovery rate (FDR) below `r FDR` were considered differentially spliced. As a sensitivity analysis, the adjustment was also applied jointly across all contrasts.
+
+**Replication analysis.** In the remaining `r n_studies - 1` trials, the model was
+
+$$\text{logit}(\pi_{ij}) = \beta_0 + \beta_1\,\text{age}_j + \beta_2\,\text{time}_{ij} + \beta_3\,\text{sex}_j + \gamma_{s} + \delta_{s}\,\text{time}_{ij} + u_j,$$
+
+with age in decades, study ($\gamma_s$) and study-by-time ($\delta_s$) as fixed effects, and a participant random intercept. Study was included as a fixed effect because mean SE differed between studies, and the study-by-time term allowed the training response to differ between protocols. Age effects were therefore estimated from age differences within studies. Non-linearity was assessed with a likelihood-ratio test against a model with a natural cubic spline of age (three degrees of freedom). Replication was assessed for the introns that were significant before training in ReLiEf and quantified in the replication cohort, by comparing the direction of the effects (sign test) and by the FDR-adjusted significance of the age effect.
+
+**Sensitivity analyses.** Two sensitivity analyses were performed in ReLiEf. First, the model was refitted with log~2~-transformed expression of the host gene (batch-corrected, normalised RSEM counts) as an additional covariate. This was done in the `r expr_n_samples` samples with gene expression data, and compared with the same model without the covariate in the same samples. Second, results were compared with a zero-inflated beta regression of SE values rounded to two decimal places (retention = 1 - SE), in which the zero-inflation component models the probability of perfect splicing.
+
+**Gene ontology.** Enrichment of biological process terms among genes with differentially spliced introns was tested with clusterProfiler (`r v_clusterP`) [@wu_clusterprofiler_2021]. The background set comprised the `r fmt_n(n_tested_genes)` genes with at least one tested intron. Terms with a Benjamini-Hochberg adjusted P below `r FDR` were reported.
+
+# Results
+
+## Splicing is near-complete, and apparent perfect splicing depends on read depth
+
+The analysed data comprised `r n_measurements` intron measurements. Splicing was near-complete for most introns: the median SE in ReLiEf was `r median_se_rel`, `r pct_se1_all`% of measurements had SE exactly 1, and `r pct_se0_all`% had SE exactly 0. The share of perfectly spliced measurements depended strongly on read depth, falling from `r pct_se1_low_depth`% for measurements with `r depth_labels[1]` junction reads to `r pct_se1_high_depth`% for those with `r depth_labels[length(depth_labels)]` reads (@fig-overview B). Rounding SE to two decimal places, a common step in data handling, increased the apparent share of perfectly spliced measurements in ReLiEf from `r pct_se1_rel_raw`% to `r pct_se1_rel_round`% (@fig-overview C). Thus, much of the apparent perfect splicing reflects limited sampling of reads rather than a distinct biological state, which supports modelling read counts rather than SE values.
+
+Model fits passed the quality checks for `r fmt_n(relief_n_used)` of `r fmt_n(relief_n_candidate)` introns in ReLiEf (`r relief_pct_excl`% excluded) and for `r fmt_n(pool_n_used)` of `r fmt_n(pool_n_candidate)` introns in the replication cohort. The genes hosting the tested introns were more highly expressed than the average gene (median log~2~ expression `r expr_med_tested` vs `r expr_med_all` across `r n_genes_expr` expressed genes), as expected given that introns had to be quantified in every sample.
+
+```{r}
+#| label: fig-overview
+#| fig-cap: "Cohorts and properties of the splicing data. (A) Age and sex of participants in each trial. ReLiEf (primary analysis) recruited young and older adults; the other trials formed the replication cohort. (B) Percentage of intron measurements with splicing efficiency (SE) exactly 1, by number of junction reads (split reads counted once, plus non-split reads at both splice sites). (C) Percentage of measurements with SE exactly 1 before and after rounding SE to two decimal places."
+#| fig-width: 7
+#| fig-height: 6.2
+
+part_plot <- part %>%
+  mutate(study = factor(study_labels[study],
+                        levels = rev(c("ReLiEf", "Alpha & Omega", "COPD", "ContraTrain", "Volume"))))
+
+pA <- ggplot(part_plot, aes(age, study, colour = sex)) +
+  geom_jitter(height = 0.22, width = 0, size = 1.2, alpha = 0.75) +
+  scale_colour_manual(values = col_sex, name = "Sex") +
+  scale_x_continuous(breaks = seq(20, 90, 10)) +
+  labs(x = "Age (years)", y = NULL) +
+  theme_ms + theme(legend.position = "right")
+
+depth_plot <- as.data.frame(depth_df) %>%
+  mutate(study = factor(study, levels = c("ReLiEf", "Alpha & Omega", "COPD", "ContraTrain", "Volume")))
+
+pB <- ggplot(depth_plot, aes(depth, pct_SE1, colour = study, group = study)) +
+  geom_line(linewidth = 0.6) + geom_point(size = 1.4) +
+  scale_colour_brewer(palette = "Dark2", name = NULL) +
+  scale_y_continuous(limits = c(0, 100)) +
+  labs(x = "Junction reads", y = "Measurements with SE = 1 (%)") +
+  theme_ms + guides(colour = guide_legend(nrow = 2))
+
+round_plot <- as.data.frame(round_df) %>%
+  mutate(study = factor(study, levels = c("ReLiEf", "Alpha & Omega", "COPD", "ContraTrain", "Volume")))
+
+pC <- ggplot(round_plot, aes(study, pct, fill = values)) +
+  geom_col(position = position_dodge(width = 0.75), width = 0.7) +
+  scale_fill_manual(values = c("Unrounded" = "grey60", "Rounded to 2 d.p." = "#d95f02"), name = NULL) +
+  scale_y_continuous(limits = c(0, 100), expand = expansion(mult = c(0, 0.02))) +
+  labs(x = NULL, y = "Measurements with SE = 1 (%)") +
+  theme_ms + theme(axis.text.x = element_text(angle = 30, hjust = 1))
+
+(pA / (pB | pC)) + plot_layout(heights = c(1, 1.15)) + plot_annotation(tag_levels = "A")
+```
+
+## Ageing is associated with lower splicing efficiency of a small set of introns
+
+Before training, `r n_age_pre` introns (`r pct_age_pre`% of those tested) in `r n_age_pre_genes` genes differed in SE between older and young participants (@fig-volcano A; @tbl-age). Most of these introns (`r n_age_pre_red` of `r n_age_pre`) had lower SE in older muscle, and the odds of retention were a median `r age_pre_red_or` times higher in older than in young participants among them. Effect sizes ranged from `r age_pre_or_min`- to `r age_pre_or_max`-fold differences in the odds of splicing. The most significant introns were `r age_pre_top`. Higher SE in older participants was observed for `r n_age_pre_imp_labels`. Apart from `r genes_multi_txt`, which contributed `r nrow(nmrk2_age_pre)` introns, each age-associated intron was located in a different gene, indicating intron-specific rather than gene-wide effects. Applying the FDR jointly across all five contrasts retained `r n_age_pre_global` of the `r n_age_pre` introns.
+
+The genes with age-associated introns were enriched for `r go_age_terms` (@fig-s-go), driven by `r go_age_genes`. Other genes with age-associated introns encode proteins of the proteasome (*PSMA3*, *PSMD2*), mitochondrial energy metabolism (*CKMT2*, *TMEM126B*, *MSS51*) and membrane repair (*TRIM72*).
+
+The age associations were robust to the analysis choices tested. Adjusting for host-gene expression, `r expr_age_kept_pct`% of the age-associated introns (`r expr_age_both` of `r expr_age_sig0` in the same samples) remained significant, and the estimates with and without adjustment were strongly correlated (r = `r expr_age_r`; @fig-s-expression). Of the `r n_age_pre` introns, `r zi_n_both` were also significant in the zero-inflated beta regression of SE values, all with the same direction of effect, and the estimates of the two models were correlated (Spearman $\rho$ = `r zi_rho`).
+
+```{r}
+#| label: fig-volcano
+#| fig-cap: "Effects of age and resistance training on intron splicing efficiency (SE) in ReLiEf. Each point is an intron. Effects are log odds ratios for splicing, so positive values indicate higher SE (in older vs young participants in A and B; after vs before training in C and D). Coloured points have FDR < 0.05; the most significant introns are labelled as gene:intron number. A few non-significant introns with imprecise estimates beyond ±3 are drawn at the edge of the axis. (A) Old vs young before training. (B) Old vs young after training. (C) Training effect in young participants. (D) Training effect in older participants."
+#| fig-width: 7
+#| fig-height: 6.8
+
+x_lim_volcano <- 3
+volc_df <- resA %>%
+  filter(contrast %in% c("age_effect_pre", "age_effect_post", "train_young", "train_old")) %>%
+  mutate(panel_order = match(contrast, c("age_effect_pre", "age_effect_post", "train_young", "train_old")),
+         panel = paste0(LETTERS[panel_order], ". ", contrast_names[contrast]),
+         panel = factor(panel, levels = unique(panel[order(panel_order)])),
+         effect = effect_label(effect),
+         logp = -log10(pmax(p.value, 1e-30)),
+         # a few non-significant introns with near-separation have very large,
+         # imprecise estimates; they are drawn at the edge of the plotted range
+         se_effect = pmin(pmax(se_effect, -x_lim_volcano), x_lim_volcano))
+
+volc_lab <- volc_df %>% filter(effect != "Not significant") %>%
+  group_by(panel) %>% slice_min(p.value, n = 6, with_ties = FALSE) %>% ungroup()
+
+ggplot(volc_df, aes(se_effect, logp, colour = effect)) +
+  geom_vline(xintercept = 0, colour = "grey85", linewidth = 0.3) +
+  geom_point(data = filter(volc_df, effect == "Not significant"), size = 0.5, alpha = 0.5) +
+  geom_point(data = filter(volc_df, effect != "Not significant"), size = 1.3) +
+  geom_text_repel(data = volc_lab, aes(label = label), size = 2.4, colour = "black",
+                  min.segment.length = 0, box.padding = 0.35, max.overlaps = 30, seed = 1) +
+  facet_wrap(~panel, ncol = 2, scales = "free_y") +
+  scale_colour_manual(values = col_effect, name = NULL) +
+  labs(x = "Effect on splicing (log OR)", y = expression(-log[10]~italic(P))) +
+  theme_ms + theme(strip.text = element_text(hjust = 0))
+```
+
+```{r}
+#| label: tbl-age
+#| tbl-cap: "Introns with age-associated splicing efficiency before training in ReLiEf (FDR < 0.05). Effects are log odds ratios for splicing in older relative to young participants (positive = higher SE in older muscle), with 95% confidence intervals, before and after training."
+
+age_tab <- resA %>%
+  filter(target %in% age_pre$target, contrast %in% c("age_effect_pre", "age_effect_post")) %>%
+  mutate(txt = sprintf("%.2f (%.2f, %.2f)", se_effect, conf.low, conf.high)) %>%
+  select(target, label, contrast, txt, fdr) %>%
+  pivot_wider(names_from = contrast, values_from = c(txt, fdr)) %>%
+  left_join(age_pre %>% select(target, p = p.value), by = "target") %>%
+  arrange(fdr_age_effect_pre) %>%
+  transmute(`Gene:intron` = label,
+            `Before training` = txt_age_effect_pre,
+            `FDR (before)` = formatC(fdr_age_effect_pre, format = "e", digits = 1),
+            `After training` = txt_age_effect_post,
+            `FDR (after)` = formatC(fdr_age_effect_post, format = "e", digits = 1))
+
+age_tab %>%
+  kbl(booktabs = TRUE, longtable = TRUE, linesep = "", align = "lcccc") %>%
+  kable_styling(latex_options = c("hold_position", "repeat_header"), font_size = 8.5) %>%
+  column_spec(1, italic = TRUE)
+```
+
+## The age difference is smaller after training
+
+After training, `r n_age_post` introns differed between age groups (`r age_post_labels`; @fig-volcano B), all with lower SE in older participants, and `r n_age_both` of these `r ifelse(n_age_both == 1, "was", "were")` also significant before training. For `r n_post_smaller` of the `r n_age_pre` baseline-associated introns, the absolute age difference was smaller after training than before (median reduction `r median_shrink_pct`%; @fig-age-forest), and the direction was unchanged for `r n_post_same_sign` of them. The introns whose direction reversed were `r post_flip_labels`. Because these introns were selected for a significant difference before training, part of this attenuation is expected from regression to the mean. The attenuation was, however, consistent across introns with lower and higher SE in older muscle, and for *NMRK2* it coincided with a training effect in young participants (see @fig-age-forest).
+
+```{r}
+#| label: fig-age-forest
+#| fig-cap: "Age differences in splicing efficiency before and after training for the introns that differed between older and young participants before training in ReLiEf. Points are log odds ratios for splicing in older relative to young participants (positive = higher SE in older muscle) with 95% confidence intervals. Introns are ordered by the effect before training."
+#| fig-width: 6.5
+#| fig-height: 7.6
+
+forest_df <- resA %>%
+  filter(target %in% age_pre$target, contrast %in% c("age_effect_pre", "age_effect_post")) %>%
+  mutate(time = factor(ifelse(contrast == "age_effect_pre", "Before training", "After training"),
+                       levels = c("Before training", "After training")))
+ord <- forest_df %>% filter(contrast == "age_effect_pre") %>% arrange(se_effect) %>% pull(label)
+forest_df <- forest_df %>%
+  mutate(y = match(label, ord) + ifelse(time == "Before training", 0.17, -0.17))
+
+ggplot(forest_df, aes(se_effect, y, colour = time)) +
+  geom_vline(xintercept = 0, colour = "grey60", linewidth = 0.3) +
+  geom_errorbar(aes(xmin = conf.low, xmax = conf.high), width = 0, linewidth = 0.45,
+                orientation = "y") +
+  geom_point(size = 1.6) +
+  scale_y_continuous(breaks = seq_along(ord), labels = ord, expand = expansion(add = 0.6)) +
+  scale_colour_manual(values = col_time, name = NULL) +
+  labs(x = "Old vs young: effect on splicing (log OR)", y = NULL) +
+  theme_ms + theme(axis.text.y = element_text(face = "italic", size = 7.5))
+```
+
+## Resistance training affects few introns, most prominently in *NMRK2*
+
+Training changed SE of `r n_tr_old` introns in older participants (`r n_tr_old_imp` higher, `r n_tr_old_red` lower; @fig-volcano D): `r tr_old_labels`. Of these, `r n_tr_old_also_age` also differed with age before training. In young participants, training changed SE of `r n_tr_young` introns (`r n_tr_young_imp` higher, `r n_tr_young_red` lower; @fig-volcano C): `r tr_young_labels`. `r n_tr_both` introns responded in both age groups, and the training response differed between age groups for `r n_tr_inter` intron (`r tr_inter_labels`).
+
+The training response in young participants was dominated by *NMRK2*, which encodes the muscle-specific nicotinamide riboside kinase 2 of the NAD^+^ salvage pathway. Training increased SE of introns `r nmrk2_introns_young` of *NMRK2* in young participants, with odds ratios for splicing of `r nmrk2_young_or_min` to `r nmrk2_young_or_max` (@fig-nmrk2-replication A). Before training, `r nmrk2_age_pre_labels` had higher SE in older than in young participants, and after training this age difference was no longer present. Thus, training in young participants raised *NMRK2* SE to the level observed in older muscle.
+
+Training effects were less robust than age effects to adjustment for host-gene expression. In the samples with expression data, `r expr_young_sig0` introns responded to training in young participants without adjustment and `r expr_young_sig1` with adjustment, and the number of training-responsive introns in older participants changed from `r expr_old_sig0` to `r expr_old_sig1` (@fig-nmrk2-replication B). The increase in *NMRK2* SE with training is therefore not separable from the training-induced change in *NMRK2* expression in these data.
+
+## Age associations replicate in direction but not in significance
+
+In the replication cohort, which spanned ages `r pool_age_min`-`r pool_age_max` years, only `r pool_n_sig` of `r fmt_n(pool_n_used)` introns `r ifelse(pool_n_sig == 1, "was", "were")` associated with age after FDR correction. Age effects were small (median odds ratio per decade `r pool_decade_or`), and `r if (pool_n_nonlinear == 0) "no intron" else if (pool_n_nonlinear == 1) "only 1 intron" else paste("only", pool_n_nonlinear, "introns")` showed evidence of a non-linear age trend, so a linear age term was adequate. Within-study age spread was limited (standard deviation `r pool_sd_min` to `r pool_sd_max` years per study, compared with `r relief_age_sd` years in ReLiEf), which restricts the information available to estimate age effects once study is accounted for.
+
+Of the `r n_age_pre` age-associated introns from ReLiEf, `r rep_n_relief_sig` were quantified in all samples of the replication cohort. For `r rep_n_same_sign` of these `r rep_n_relief_sig`, the age effect in the replication cohort had the same direction as in ReLiEf (sign test P `r rep_sign_p`; @fig-nmrk2-replication D), and `r rep_n_nominal` (`r rep_nominal_labels`) reached nominal significance (P \< 0.05) in the same direction. None remained significant after FDR correction, and the `r nrow(nmrk2_age_pre)` *NMRK2* introns had the same direction in both cohorts but were not significant in the replication cohort. Across all `r fmt_n(rep_n_overlap)` introns tested in both cohorts, age effects correlated weakly (Spearman $\rho$ = `r rep_rho`; @fig-nmrk2-replication C).
+
+```{r}
+#| label: fig-nmrk2-replication
+#| fig-cap: "Splicing efficiency of NMRK2 introns and replication of age-associated splicing efficiency. (A) Effects on splicing (log odds ratio with 95% confidence interval) for each tested NMRK2 intron in four contrasts in ReLiEf. Filled points have FDR < 0.05. (B) Training effect in young participants for NMRK2 introns, estimated in the samples with gene expression data without and with adjustment for log2 NMRK2 expression. (C, D) Replication in the pooled cohort of four trials without ReLiEf. (C) Age effects in ReLiEf (old vs young before training) against age effects per decade in the replication cohort for all introns tested in both. Orange points have FDR < 0.05 in ReLiEf. A few non-significant introns with imprecise ReLiEf estimates beyond ±3 are drawn at the edge of the axis. (D) Age effect per decade in the replication cohort (log odds ratio for splicing with 95% confidence interval) for the age-associated introns from ReLiEf that were quantified in the replication cohort, coloured by their direction in ReLiEf."
+#| fig-width: 7
+#| fig-height: 7
+
+nm_df <- nmrk2_all %>%
+  filter(contrast %in% c("age_effect_pre", "age_effect_post", "train_young", "train_old")) %>%
+  mutate(panel = factor(contrast_names[contrast],
+                        levels = contrast_names[c("age_effect_pre", "age_effect_post", "train_young", "train_old")]),
+         intron = factor(as.integer(intron)),
+         sig = ifelse(fdr < FDR, "FDR < 0.05", "Not significant"))
+
+pN1 <- ggplot(nm_df, aes(intron, se_effect)) +
+  geom_hline(yintercept = 0, colour = "grey60", linewidth = 0.3) +
+  geom_errorbar(aes(ymin = conf.low, ymax = conf.high), width = 0, linewidth = 0.45, colour = "grey30") +
+  geom_point(aes(shape = sig), size = 2, colour = "#386cb0", fill = "#386cb0") +
+  scale_shape_manual(values = c("FDR < 0.05" = 21, "Not significant" = 1), name = NULL) +
+  facet_wrap(~panel, nrow = 1, labeller = label_wrap_gen(18)) +
+  labs(x = "NMRK2 intron", y = "Effect on splicing (log OR)") +
+  theme_ms
+
+nm_expr <- bind_rows(
+  label_introns(resC$no_expr) %>% mutate(model = "Without expression"),
+  label_introns(resC$expr) %>% mutate(model = "With NMRK2 expression")) %>%
+  filter(gene == "NMRK2", contrast == "train_young") %>%
+  mutate(se_effect = -estimate, lo = se_effect - 1.96 * std.error, hi = se_effect + 1.96 * std.error,
+         intron = factor(as.integer(intron)),
+         model = factor(model, levels = c("Without expression", "With NMRK2 expression")))
+
+pN2 <- ggplot(nm_expr, aes(intron, se_effect, colour = model)) +
+  geom_hline(yintercept = 0, colour = "grey60", linewidth = 0.3) +
+  geom_errorbar(aes(ymin = lo, ymax = hi), width = 0, linewidth = 0.45,
+                position = position_dodge(width = 0.5)) +
+  geom_point(size = 1.8, position = position_dodge(width = 0.5)) +
+  scale_colour_manual(values = c("Without expression" = "grey40", "With NMRK2 expression" = "#d95f02"), name = NULL) +
+  labs(x = "NMRK2 intron", y = "Training effect, young (log OR)") +
+  theme_ms + theme(legend.position = "right")
+
+
+x_lim_rep <- 3
+rep_plot <- rep_df %>%
+  mutate(x = pmin(pmax(-est_relief, -x_lim_rep), x_lim_rep), y = -est_pool,
+         sig = ifelse(fdr_relief < FDR, "FDR < 0.05 in ReLiEf", "Not significant in ReLiEf"))
+
+pR1 <- ggplot(rep_plot, aes(x, y)) +
+  geom_hline(yintercept = 0, colour = "grey70", linewidth = 0.3) +
+  geom_vline(xintercept = 0, colour = "grey70", linewidth = 0.3) +
+  geom_point(data = filter(rep_plot, fdr_relief >= FDR), colour = "grey75", size = 0.5, alpha = 0.6) +
+  geom_point(data = filter(rep_plot, fdr_relief < FDR), colour = "#d95f02", size = 1.6) +
+  coord_cartesian(xlim = c(-x_lim_rep, x_lim_rep),
+                  ylim = quantile(rep_plot$y, c(0.001, 0.999))) +
+  labs(x = "ReLiEf: old vs young (log OR)", y = "Replication: per decade (log OR)") +
+  theme_ms
+
+rep_forest <- rep_relief_sig %>%
+  mutate(y = -est_pool, lo = y - 1.96 * se_pool, hi = y + 1.96 * se_pool,
+         dir = ifelse(-est_relief > 0, "Higher SE in older (ReLiEf)", "Lower SE in older (ReLiEf)"),
+         label = factor(label, levels = label[order(y)]))
+
+pR2 <- ggplot(rep_forest, aes(y, label, colour = dir)) +
+  geom_vline(xintercept = 0, colour = "grey60", linewidth = 0.3) +
+  geom_errorbar(aes(xmin = lo, xmax = hi), width = 0, linewidth = 0.45, orientation = "y") +
+  geom_point(size = 1.8) +
+  scale_colour_manual(values = c("Higher SE in older (ReLiEf)" = "#1b9e77",
+                                 "Lower SE in older (ReLiEf)" = "#d95f02"), name = NULL) +
+  labs(x = "Replication: per decade (log OR)", y = NULL) +
+  theme_ms + theme(axis.text.y = element_text(face = "italic", size = 7.5)) +
+  guides(colour = guide_legend(nrow = 2))
+
+(pN1 / pN2 / ((pR1 | pR2) + plot_layout(widths = c(1, 1.1)))) +
+  plot_layout(heights = c(1.1, 0.9, 1.2)) + plot_annotation(tag_levels = "A")
+```
+
+# Discussion
+
+This study examined intron SE in human skeletal muscle across a wide age range and in response to RT. Ageing was associated with lower SE at a small number of introns, concentrated in genes of the contractile apparatus. The associations were robust to adjustment for gene expression and to the choice of statistical model, but replicated only in direction, not in significance, in an independent pooled cohort. RT affected even fewer introns, and the most prominent training response, in *NMRK2*, was coupled to changes in gene expression.
+
+## Splicing in muscle is near-complete, and depth shapes what appears perfect
+
+Most introns in muscle were spliced with near-complete efficiency, consistent with reports that skeletal muscle has among the lowest IR levels of human tissues [@braunschweig_widespread_2014; @mariotti_deterioration_2022] and with the role of the spliceosome in maintaining transcript fidelity [@jacob_intron_2017; @wong_intron_2016]. However, our data show that the large share of perfectly spliced measurements is partly a sampling artefact: an intron with few junction reads is likely to show no retained reads even when retention occurs. This matters for analysis. Models of the SE ratio treat a value based on `r min_reads_observed` reads as equally informative as one based on hundreds, and rounding further inflates the number of perfect values. Count-based models, such as the beta-binomial model used here, weight each sample by its depth and avoid both problems. Depth also differed between trials, which is one of several reasons why pooled RNA sequencing data are sensitive to technical variation [@liu2014; @sarantopoulou2019; @mcintyre2011].
+
+## Ageing is associated with locus-specific reductions in splicing efficiency
+
+Only `r pct_age_pre`% of tested introns differed with age before training, and most of these had lower SE in older muscle. The direction agrees with the view that IR increases with age [@mariotti_deterioration_2022; @adusumalli_increased_2019; @bhadra2020; @baralle_age-related_2023], but the extent was modest, and the global distribution of SE was nearly identical in young and older muscle. This argues against a general decline of splicing fidelity in ageing muscle and in favour of locus-specific changes, in line with IR acting as a targeted regulatory mechanism [@jacob_intron_2017; @braunschweig_widespread_2014].
+
+The small number of affected introns does not imply limited biological relevance. Retention of single introns can control the timing of gene expression [@boutz2015], inactivate tumour suppressors [@jung_intron_2015] and contribute to cellular senescence [@yao2020]. The age-associated introns in our data were enriched in genes encoding contractile and sarcomere-associated proteins, including *MYLK2*, *TPM1*, *MYL1* and *SNTA1*, and included genes of the proteasome (*PSMA3*, *PSMD2*), mitochondrial energy metabolism (*CKMT2*, *TMEM126B*, *MSS51*) and membrane repair (*TRIM72*). These processes are central to muscle ageing and sarcopenia [@lopez-otin_2013; @ubaida-mohien_discovery_2019]. Because retention generally lowers the output of productive mRNA, reduced SE of these introns could contribute to age-related changes in their protein levels. The persistence of the associations after adjustment for host-gene expression indicates that they are not simply a by-product of differences in transcription.
+
+## Training attenuates age differences but affects few introns directly
+
+Almost all age-associated introns (`r n_post_smaller` of `r n_age_pre`) showed a smaller age difference after training. This is consistent with reports that exercise can counteract age-related changes in splicing [@kodama2025; @ubaida-mohien2019]. However, the pattern must be interpreted with caution. Introns selected for a significant difference at one time point will, on average, show smaller differences at another time point through regression to the mean, and our design cannot separate this from a true training effect. Direct evidence of training effects was limited to `r n_tr_old` introns in older and `r n_tr_young` in young participants.
+
+*NMRK2* was the clearest exception. Training increased SE of `r n_tr_young_nmrk2` *NMRK2* introns in young participants, and older participants already had higher *NMRK2* SE before training. *NMRK2* encodes a muscle-specific kinase of the NAD^+^ salvage pathway that is regulated by exercise and metabolic stress [@deloux2018; @deguia2019]. The coordinated change across several introns of one gene is unusual among our results and suggests that splicing of *NMRK2* transcripts is regulated as a unit. However, the training effects disappeared when *NMRK2* expression was included in the model. Splicing and transcription are coupled, and changes in transcription rate can alter the time available for co-transcriptional splicing. The *NMRK2* findings are therefore best interpreted as part of a transcriptional response to training rather than as independent regulation of splicing.
+
+## Limited replication and the challenge of pooled cohorts
+
+The age associations from ReLiEf replicated in direction more often than expected by chance, but none reached significance in the pooled cohort after correction for multiple testing. Several features of the replication cohort reduce its power to detect the same effects. Its oldest participants were `r pool_age_max` years, whereas the older ReLiEf participants were up to `r relief_old_max` years. Each trial covered a narrow age range, so once study was accounted for, the age effect was estimated from limited within-study variation. Only `r rep_n_relief_sig` of the `r n_age_pre` age-associated introns could be tested, because introns had to be quantified in all samples of all trials. Trials also differed in depth and possibly in library preparation, which affects intronic read coverage [@sarantopoulou2019]. Finally, the age contrast in ReLiEf compares two distinct groups, whereas the replication model estimated a gradual change per decade. The lack of formal replication does not refute the ReLiEf findings, but it means that they should be regarded as candidates.
+
+## Strengths and limitations
+
+Strengths of this study include the analysis of read counts rather than ratios, explicit quality control of every model fit, a primary cohort in which young and older adults trained under the same protocol and were sequenced in the same batch, and an independent replication cohort. Several limitations apply. First, requiring introns to be quantified in all samples restricts the analysis to introns in highly expressed genes, and results may not generalise to lowly expressed genes. We addressed the consequence for enrichment analysis by using the tested genes as background, which removed the apparent enrichment among training-responsive genes (`r n_go_old_all` terms with all expressed genes as background, `r n_go_old` with the tested genes). Second, the age comparison in ReLiEf is cross-sectional and may reflect cohort differences, such as physical activity history, as well as biological ageing. Third, RT effects were estimated without a non-training control condition in the primary analysis, so time-related changes unrelated to training cannot be excluded. Fourth, the study was not designed to establish the functional consequences of altered SE. Targeted validation of the candidate introns, for example by quantitative PCR or minigene assays, together with protein measurements, is needed.
+
+## Conclusions
+
+Ageing is associated with modest, locus-specific reductions in intron SE in human skeletal muscle, concentrated in genes encoding the contractile apparatus, rather than a global loss of splicing fidelity. RT attenuated age differences in SE, although regression to the mean may contribute, and direct training effects were few and largely coupled to changes in gene expression, as illustrated by *NMRK2*. Count-based modelling is important for the analysis of SE because apparent perfect splicing depends on read depth. The age-associated introns identified here are candidates for targeted validation in larger cohorts that cover the adult lifespan under a common protocol.
+
+# Supplementary figures {.unnumbered}
+
+```{=latex}
+\setcounter{figure}{0}
+\renewcommand{\thefigure}{S\arabic{figure}}
+```
+
+```{r}
+#| label: fig-s-expression
+#| fig-cap: "Effect of adjustment for host-gene expression on age effects before training in ReLiEf. Each point is an intron; estimates are log odds ratios for splicing (older vs young) from models fitted to the samples with gene expression data, without (x-axis) and with (y-axis) log2 host-gene expression as a covariate. Orange points have FDR < 0.05 in the model without adjustment. The dashed line is the line of identity."
+#| fig-width: 4.6
+#| fig-height: 4.4
+
+ggplot(expr_cmp, aes(-est0, -est1)) +
+  geom_abline(linetype = 2, colour = "grey50", linewidth = 0.3) +
+  geom_point(data = filter(expr_cmp, !(fdr0 < FDR)), colour = "grey75", size = 0.5, alpha = 0.6) +
+  geom_point(data = filter(expr_cmp, fdr0 < FDR), colour = "#d95f02", size = 1.6) +
+  coord_cartesian(xlim = quantile(-expr_cmp$est0, c(0.001, 0.999)),
+                  ylim = quantile(-expr_cmp$est1, c(0.001, 0.999))) +
+  labs(x = "Without expression (log OR)", y = "With expression (log OR)") +
+  theme_ms
+```
+
+```{r}
+#| label: fig-s-go
+#| fig-cap: "Gene ontology (biological process) terms enriched among genes with age-associated introns before training in ReLiEf, with all expressed genes or the genes with tested introns as background. Bars show the Benjamini-Hochberg adjusted P; numbers are genes in the term."
+#| fig-width: 6.5
+#| fig-height: 3.2
+
+go_df <- bind_rows(
+  if (!is.null(go_age_all)) go_age_all %>% mutate(universe = "All expressed genes"),
+  if (!is.null(go_age)) go_age %>% mutate(universe = "Genes with tested introns")) %>%
+  mutate(Description = factor(Description, levels = rev(unique(Description[order(p.adjust)]))))
+
+ggplot(go_df, aes(-log10(p.adjust), Description)) +
+  geom_col(fill = "#386cb0", width = 0.65) +
+  geom_text(aes(label = Count), hjust = -0.3, size = 2.6) +
+  geom_vline(xintercept = -log10(FDR), linetype = 2, colour = "grey50", linewidth = 0.3) +
+  facet_wrap(~universe) +
+  scale_x_continuous(expand = expansion(mult = c(0, 0.15))) +
+  labs(x = expression(-log[10]~"adjusted"~italic(P)), y = NULL) +
+  theme_ms
+```
+
+# References {.unnumbered}
+
+::: {#refs}
+:::
+
+### Data Availability
+
+The code used to analyze data are available on GitHub <https://github.com/phoebemma/intron-retention>

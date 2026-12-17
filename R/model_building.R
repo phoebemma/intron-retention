@@ -445,4 +445,4 @@ if (requireNamespace("clusterProfiler", quietly = TRUE) && requireNamespace("org
   log_line("clusterProfiler / org.Hs.eg.db not installed: GO enrichment skipped.")
 }
 
-log_line("\nTotal run time: ", round(as.numeric(difftime(Sys.time(), t_start, units = "mins")), 1), " min.")
+#log_line("\nTotal run time: ", round(as.numeric(difftime(Sys.time(), t_start, units = "mins")), 1), " min.")

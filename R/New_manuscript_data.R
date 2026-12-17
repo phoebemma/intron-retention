@@ -148,6 +148,25 @@ round_df <- raw_used[, .(Unrounded = 100 * mean(score == 1),
 round_df <- melt(round_df, id.vars = "source", variable.name = "values", value.name = "pct")
 round_df[, study := study_labels[source]]
 
+# introns fully retained (SE = 0) or perfectly spliced (SE = 1) in every ReLiEf sample,
+# among introns quantified in all ReLiEf samples
+rel_extreme <- raw_rel[, .(n = .N, all0 = all(score == 0), all1 = all(score == 1)), by = id][
+  n == uniqueN(raw_rel$seq_sample_id)]
+rel_extreme[, ensembl_transcript_id_version := sub("_\\d+_[^_]+$", "", id)]
+rel_extreme <- merge(rel_extreme,
+                     unique(as.data.table(readRDS("data/ensembl_gene_annotation.RDS"))[
+                       , .(ensembl_transcript_id_version, external_gene_name, transcript_biotype)]),
+                     by = "ensembl_transcript_id_version", all.x = TRUE)
+n_rel_all_samples    <- nrow(rel_extreme)
+n_retained_all       <- sum(rel_extreme$all0)
+n_retained_all_lnc   <- sum(rel_extreme$all0 & rel_extreme$transcript_biotype %in% "lncRNA")
+retained_all_genes   <- sort(unique(na.omit(rel_extreme$external_gene_name[rel_extreme$all0 &
+                                                                          rel_extreme$external_gene_name != ""])))
+n_spliced_all        <- sum(rel_extreme$all1)
+n_spliced_all_pc     <- sum(rel_extreme$all1 & rel_extreme$transcript_biotype %in% "protein_coding")
+spliced_all_genes    <- sort(unique(na.omit(rel_extreme$external_gene_name[rel_extreme$all1 &
+                                                                         rel_extreme$external_gene_name != ""])))
+
 # MODEL RESULTS
 resA_raw <- readRDS("data/model_building/modelA_relief_raw.RDS")
 resA     <- readRDS("data/model_building/modelA_relief.RDS")
@@ -300,7 +319,7 @@ rep_rho           <- fmt_d(rep_cor$estimate)
 pool_n_sig        <- sum(resB$fdr < FDR)
 pool_n_nonlinear  <- sum(resB$nonlinear_fdr < FDR, na.rm = TRUE)
 pool_decade_or    <- fmt_d(exp(median(abs(resB$estimate))), 3)
-relief_n_age_not_in_pool <- n_age_pre - rep_n_relief_si
+relief_n_age_not_in_pool <- n_age_pre - rep_n_relief_sig
 
 
 
